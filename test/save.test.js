@@ -1,0 +1,12 @@
+const{test}=require('node:test'),A=require('node:assert/strict'),load=require('./load'),{state}=load;
+const code=o=>btoa(JSON.stringify(o));
+test('bản lưu cũ đọc lại nguyên vẹn, kể cả trường game chưa biết',()=>{const{Save,m,plain}=load(),s=state({moi:{a:[1,'xin chào']}});m.set('hon-co-vat-1',JSON.stringify(s));A.deepEqual(plain(Save.read().s),s);A.deepEqual(plain(Save.decode(code(s))),plain(s))});
+test('mã lưu chứa HTML bị từ chối ở mọi chỗ',()=>{const{Save}=load(),x='<img src=x onerror=alert(1)>',o=state().own.tamvong;
+ for(const s of[state({own:{tamvong:{...o,lv:x}}}),state({own:{tamvong:{...o,hp:x}}}),state({own:{tamvong:{...o,tr:[{t:x,hp:1}]}}}),state({clear:x}),state({inv:{no:x}}),state({res:[x,1,1,1]}),state({sec:x}),state({la:{sau:[x]}}),state({q:{[x]:1}}),state({plan:'"onload=1'})])A.throws(()=>Save.decode(code(s)));
+ A.throws(()=>Save.decode('{"__proto__":1}'));A.throws(()=>Save.decode(btoa('{"v":1,"team":[],"own":{"tamvong":{}},"__proto__":{"a":1}}')))});
+test('sai kiểu hoặc nhân vật lạ bị từ chối',()=>{const{Save}=load(),o=state().own.tamvong;
+ for(const s of[null,[],1,{},state({own:{}}),state({own:{constructor:o}}),state({own:{tamvong:{...o,lv:'5'}}}),state({own:{tamvong:{...o,lv:-1}}}),state({forge:{end:1,id:'ai'}}),state({clear:99}),state({lost:{ai:1}})])A.throws(()=>Save.clean(s))});
+test('đội hình hỏng được sửa thay vì làm sập game',()=>{const{Save,plain}=load();A.deepEqual(plain(Save.clean(state({team:['ngoclu','tamvong','tamvong']})).team),['tamvong',null,null,null,null,null]);A.deepEqual(plain(Save.clean(state({rep:{ngoclu:5}})).rep),{})});
+test('bản lưu khác phiên bản hoặc hỏng được cất riêng trước khi mở ván mới',()=>{for(const[raw,err]of[[JSON.stringify(state({v:2})),'moi'],['{hỏng',"hong"]]){const{Save,m}=load();m.set('hon-co-vat-1',raw);const r=Save.read();A.equal(r.s,null);A.equal(r.err,err);A.ok([...m].some(([k,v])=>k.startsWith('hon-co-vat-1:hong:')&&v===raw))}});
+test('dấu vân tay bỏ qua nguyên liệu tự sinh và thứ tự khóa',()=>{const{Save}=load(),a=state(),{v,...r}=a;A.equal(Save.print(a),Save.print({...r,v,res:[1,2,3,4],tR:5}));A.notEqual(Save.print(a),Save.print(state({clear:1})))});
+test('dự phòng giữ 5 bản, tách theo chủ',()=>{const{Save}=load();for(let i=0;i<7;i++)Save.backup(state({clear:i%5}),'x');A.equal(Save.backups().length,5);Save.use('u1');A.equal(Save.backups().length,0);Save.backup(state(),'y');A.equal(Save.backups().length,1);Save.use(null);A.equal(Save.backups().length,5)});
