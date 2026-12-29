@@ -1,6 +1,6 @@
 # Nối tài khoản với Supabase
 
-Khi `game/config.js` còn trống, game chạy như cũ và chỉ lưu trong trình duyệt.
+Khi `game/config.js` đã điền, người chơi phải đăng nhập, game tải xong tiến trình rồi mới mở đình. Khi còn trống, game vào thẳng và chỉ lưu trong trình duyệt.
 
 ## Thử ngay trên máy, chưa cần Supabase
 ```

@@ -1,6 +1,6 @@
 // Đồng bộ một bản lưu với server. Không biết gì về Supabase hay giao diện, nên thử được bằng server giả.
 // Server cấp số phiên bản (rev). Máy chỉ ghi được khi đang giữ đúng rev mới nhất.
-function createSync({uid,api,get,set,ask,idle,status=()=>{},ready=()=>{},ignoreLocal=false,gap=30000,now=Date.now,later=(f,ms)=>setTimeout(f,ms),cancel=t=>clearTimeout(t)}){
+function createSync({uid,api,get,set,ask,idle,status=()=>{},ready=()=>{},gap=30000,now=Date.now,later=(f,ms)=>setTimeout(f,ms),cancel=t=>clearTimeout(t)}){
 const MK=Save.slot(uid)+':m';let m={rev:0,hash:null,sent:null,...Save.json(MK)},timer=null,run=null,stopped=false,pulled=false,first=true,last=-1e15,lastPull=0;
 const keep=()=>{if(!stopped)Save.put(MK,JSON.stringify(m))},fp=()=>Save.print(get()),dirty=()=>fp()!==m.hash;
 const adopt=(rev,hash)=>{m={rev,hash,sent:null};keep()};
@@ -14,7 +14,7 @@ async function reconcile(r){
  if(h===m.sent||h===fp())return adopt(r.rev,h);
  await idle();if(stopped)return;
  const known=m.hash!==null;
- if(known?!dirty():ignoreLocal||!Save.played(get())){take(r.rev,data);return}
+ if(known?!dirty():!Save.played(get())){take(r.rev,data);return}
  if(known||Save.played(data)){const pick=await ask(get(),data);if(stopped)return;
   if(pick==='tk'){Save.backup(get(),'Bản trong máy, không chọn khi đồng bộ');take(r.rev,data);return}
   Save.backup(data,'Bản trên tài khoản, không chọn khi đồng bộ')}
