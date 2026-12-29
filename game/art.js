@@ -61,8 +61,11 @@ const MARK={tamvong:()=>G('rotate(-8 150 170)',R(134,163,32,12,'#f1ead8',5)+R(14
  tamkhi:()=>S('M180,124 L172,178','#a8543c',3.4)};
 const CRK=['M176,148 l8,16 l-8,10 l10,18','M124,176 l-8,12 l6,12','M106,300 l24,22 l-10,20 l26,30 l-8,28','M210,296 l-20,30 l16,22 l-22,34','M70,320 l18,30 l-14,24'];
 // st: 0 nguyên vẹn, 1 giáp nứt, 2 giáp vỡ, 3 vỡ nặng; hl: Hiển Linh
-function portrait(id,st=0,hl=false,sh=false){const L=LOOK[id],c=C[id];
- if(ART[id])return `<svg viewBox="0 0 300 420" role="img" aria-label="${c.n}"><image href="${ART[id]}" width="300" height="420" preserveAspectRatio="xMidYMax meet"${sh?' style="filter:brightness(0)"':''}/></svg>`;
+// dang: thuong, chien, thuong-tich, hien-linh, noi-vu. Có tranh thật thì dùng tranh, thiếu dáng nào thì lùi về dáng thuong.
+const tenTranh=(id,st,hl,dang)=>[hl&&'hien-linh',st>1&&'thuong-tich',dang,'thuong'].filter(Boolean).map(d=>id+'-'+d).find(k=>CO.has(k));
+const anhNV=(k,vb,sh,n)=>`<svg viewBox="${vb}" preserveAspectRatio="xMidYMax ${vb==='0 0 300 420'?'meet':'slice'}" role="img" aria-label="${n}"><image href="${tranh(k)}" width="300" height="420"${sh?' style="filter:brightness(0)"':''}/></svg>`;
+function portrait(id,st=0,hl=false,sh=false,dang='thuong'){const L=LOOK[id],c=C[id],k=tenTranh(id,st,hl,dang);
+ if(k)return anhNV(k,'0 0 300 420',sh,sh?'Chưa rõ':c.n);
  let s=(hl?rep(18,i=>G(`rotate(${i*20} 150 170)`,P('M142,170 L132,-150 L168,-150 L158,170Z',i%2?'#f6c453':'#2f9c86','opacity=".34"'))):'')+`<g opacity="${hl?1:.92}">${ITEM[L.it]()}</g>`;
  let b=HB[L.bk](L.h)+(L.bk==='long'?S('M84,220 C80,270 74,310 68,350 M216,220 C220,270 226,310 232,350',L.hh,3,'opacity=".7"'):'')+P('M130,190 V262 Q150,280 170,262 V190Z',L.s)+P('M130,206 Q150,232 170,206 V236 Q150,250 130,226Z','#7c3a2c','opacity=".34"')+FIT[L.o](L)
  +O(101,152,10,L.s)+O(199,152,10,L.s)+P('M103,120 C101,168 117,196 150,217 C183,196 199,168 197,120 C197,76 103,76 103,120Z',L.s)+P('M197,120 C199,168 183,196 150,217 C172,192 186,160 182,104Z','#7c3a2c','opacity=".16"')+P('M104,122 C120,112 180,112 196,122 L196,136 Q150,120 104,136Z','#7c3a2c','opacity=".2"')
@@ -71,12 +74,14 @@ function portrait(id,st=0,hl=false,sh=false){const L=LOOK[id],c=C[id];
  if(st>1||hl)b+=[[40,392,18],[250,330,14],[232,270,10],[60,262,11],[272,230,8]].map(([x,y,r],i)=>P(`M${x},${y-r} l${r},${r*.7} l${-r*.4},${r} l${-r*1.1},${-r*.3}Z`,L.c[i%2],hl?'stroke="#f6c453" stroke-width="2"':'')).join('');
  if(st===3&&!hl)b+=S('M112,178 l10,6 M186,176 l-9,9','#a4261d',3);
  return `<svg viewBox="0 0 300 420" role="img" aria-label="${sh?'Chưa rõ':c.n}"${sh?' class="shade"':''}>${s}${b}</svg>`}
-const face=(id,st,hl,sh)=>portrait(id,st,hl,sh).replace('viewBox="0 0 300 420"','viewBox="72 30 156 200" preserveAspectRatio="xMidYMid slice"');
+function face(id,st,hl,sh){const k=[tenTranh(id,st,hl),id+'-thuong'].find(k=>MAT[k]);if(k&&coTranh(id)){const[x,y,w]=MAT[k];return anhNV(k,`${x} ${y} ${w} ${w}`,sh,sh?'Chưa rõ':C[id].n)}
+ return portrait(id,st,hl,sh).replace('viewBox="0 0 300 420"','viewBox="72 30 156 200" preserveAspectRatio="xMidYMid slice"')}
 const FO={guong:P('M100,30 C160,24 190,74 184,120 C180,166 150,190 104,188 C54,186 22,150 24,104 C26,60 56,34 100,30Z','#4f6a66')+P('M102,48 C146,44 168,80 164,116 C160,152 138,170 104,170 C66,168 42,142 44,106 C46,72 68,52 102,48Z','#a9bdb6')+P('M102,48 L88,100 L44,106 C46,72 68,52 102,48Z','#d6e2dc')+P('M88,100 L120,130 L104,170 C66,168 42,142 44,106Z','#7f9a94'),
  chuong:P('M100,24 C134,24 148,54 150,92 C152,134 162,156 178,174 H22 C38,156 48,134 50,92 C52,54 66,24 100,24Z','#56695c')+P('M100,24 C134,24 148,54 150,92 C152,134 162,156 178,174 H116 C132,130 130,60 100,24Z','#3b4b42')+S('M88,26 q0,-20 12,-20 t12,20','#8a9a7c',8)+S('M49,104 H151 M40,142 H160','#8a9a7c',5),
  binh:P('M78,26 H124 L118,52 C160,66 176,100 164,142 C156,172 134,188 100,188 C66,188 44,172 36,142 C24,100 40,66 84,52Z','#cfd3c4')+P('M118,52 C160,66 176,100 164,142 C156,172 134,188 100,188 C140,160 144,90 118,52Z','#8d9a94')+S('M42,96 q14,-14 28,0 t28,0 t28,0 t28,0 M38,144 q14,-14 28,0 t28,0 t28,0 t28,0','#35566e',5)+P('M124,26 l-14,16 l-10,-8 l-6,-8Z','#1a2422'),
  luoi:G('rotate(20 100 100)',P('M84,140 L78,28 L104,0 L124,40 L118,70 L126,96 L118,140Z','#8a6a52')+P('M104,0 L124,40 L118,70 L126,96 L118,140 H104Z','#5b4334')+R(64,138,74,14,'#4a4a40',5)+R(88,150,26,48,'#2f2a26',4)),
  sach:P('M22,48 Q62,30 100,50 Q138,30 178,48 V164 Q138,148 100,168 Q62,148 22,164Z','#b9ab90')+P('M100,50 Q138,30 178,48 V164 Q138,148 100,168Z','#8d7f66')+S('M38,72 q26,-10 48,0 M38,92 q26,-10 48,0 M38,112 q26,-10 48,0 M116,72 q24,-10 46,0','#4a4032',4)+P('M178,48 l-24,18 l10,16 l-20,18 l24,10 l-14,26 l24,28Z','#1a1412'),
  mat:P('M100,16 C152,16 174,56 168,104 C162,152 136,190 100,190 C64,190 38,152 32,104 C26,56 48,16 100,16Z','#c4b79c')+P('M100,16 C152,16 174,56 168,104 C162,152 136,190 100,190 C130,150 136,60 100,16Z','#94866c')+S('M66,150 Q100,170 134,150','#3a2c22',5)+S('M100,88 v30 h12','#3a2c22',4)};
-const foe=(k,b)=>`<svg viewBox="-20 -20 240 240" aria-hidden="true">${P('M10,150 C-26,90 20,-10 100,-8 C184,-10 226,90 190,150 C214,190 170,226 146,204 C120,232 82,230 60,206 C30,226 -12,190 10,150Z',b?'#5a1712':'#0d1918','opacity=".85"')}${FO[k]}${S('M120,20 L104,66 L124,92 L100,128 L112,186','#0d1918',5)}${P('M62,102 C74,84 98,84 110,102 C98,116 74,116 62,102Z','#0d1918')}${O(86,101,8,b?'#f6c453':'#8ff0cf')}${O(86,101,3,'#0d1918')}</svg>`;
+const foe=(k,b,g=k)=>anh('foe-'+k,'foe')||anh('foe-'+g,'foe')||veFoe(g,b);
+const veFoe=(k,b)=>`<svg viewBox="-20 -20 240 240" aria-hidden="true">${P('M10,150 C-26,90 20,-10 100,-8 C184,-10 226,90 190,150 C214,190 170,226 146,204 C120,232 82,230 60,206 C30,226 -12,190 10,150Z',b?'#5a1712':'#0d1918','opacity=".85"')}${FO[k]}${S('M120,20 L104,66 L124,92 L100,128 L112,186','#0d1918',5)}${P('M62,102 C74,84 98,84 110,102 C98,116 74,116 62,102Z','#0d1918')}${O(86,101,8,b?'#f6c453':'#8ff0cf')}${O(86,101,3,'#0d1918')}</svg>`;
 if(typeof module!=='undefined')module.exports={portrait,face,foe};

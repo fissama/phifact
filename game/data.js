@@ -116,6 +116,4 @@ const TALKS=[
  ['coloa','nua','Đêm qua có người đi qua cổng thành.','Là ta. Ta đi tuần giúp ngươi.'],
  ['huongkhe','chuatram','Cậu có bản vẽ hẳn hoi cơ à?','Bản vẽ này bắt đầu từ những người như anh.'],
  ['tamkhi','vinhtran','Đóng cho ta một dấu, ta xin ba vò rượu.','Bác bỏ.']];
-// Đặt tranh thật vào thư mục art/ rồi khai báo, ví dụ: {ngoclu:'art/ngoclu.png'}
-const ART={};
 if(typeof module!=='undefined')module.exports={SUC,RARS,TYPES,ERAS,CH,C,TROOPS,RES,FM,PLANS,MAPS,FOES,QUESTS,TALKS,SCENES};
