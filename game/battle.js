@@ -12,7 +12,9 @@ function simulate(H,E,o,rnd=Math.random){const ev=[],r=(a,b)=>a+(b-a)*rnd(),live
  const ak=s=>(s===0?adv:-adv)*.2+1,start=E.reduce((a,u)=>a+u.hp,0),startH=H.reduce((a,u)=>a+u.hp,0);
  const snap=u=>({hp:Math.max(0,Math.round(u.hp)),tr:u.tr.map(t=>({...t})),out:u.out,hl:u.hl,lostNow:u.lostNow});
  const tbon=(u,k)=>u.tr.reduce((a,t)=>a+(t.hp>0&&TROOPS[t.t][k]?TROOPS[t.t][k]*(t.t==='tu'&&u.drum?2:1):0),0);
- const eff=(u,s)=>({atk:u.atk*ak(s)*(fm[s]==='yn'?1.15:1)*(1+tbon(u,'atk')),def:u.def*(fm[s]==='lc'?1.2:1)*(1+tbon(u,'def'))*(s===0&&o.plan==='cc'?1.25:1),spd:u.spd*(fm[s]==='nh'?1.3:1)*(s===0&&o.plan==='cc'?.7:1)});
+ // o.nhu: 1 là nhử, 2 là nhử đúng lúc nước rút. Hiệp đầu nhịn đòn, nước rút thì địch mắc cạn từ hiệp hai.
+ let rd=0;const rut=o.nhu===2,nhuCong=s=>!o.nhu||!rd?1:rd===1?(s?NHU.dich:NHU.cong):rut&&!s?NHU.rut.cong:1;
+ const eff=(u,s)=>({atk:u.atk*ak(s)*(fm[s]==='yn'?1.15:1)*(1+tbon(u,'atk'))*nhuCong(s),def:u.def*(fm[s]==='lc'?1.2:1)*(1+tbon(u,'def'))*(s===0&&o.plan==='cc'?1.25:1),spd:u.spd*(fm[s]==='nh'?1.3:1)*(s===0&&o.plan==='cc'?.7:1)*(s===1&&rut&&rd>1?NHU.rut.toc:1)});
  function hit(s,u,v,raw,op={}){const d=1-s;let dmg=raw*100/(100+eff(v,d).def*3.2),crit=op.crit||rnd()<.08;if(crit)dmg*=1.5;let guard=null;
   if(fm[d]==='mt'&&(op.shot||u.t==='toan'))dmg*=.5;
   if(fm[d]==='xa'&&!op.shot&&rnd()<.35){const m=live(side[d]).filter(x=>x!==v);if(m.length){guard=m[Math.floor(rnd()*m.length)].i;dmg*=.5}}
@@ -20,7 +22,7 @@ function simulate(H,E,o,rnd=Math.random){const ev=[],r=(a,b)=>a+(b-a)*rnd(),live
   if(!op.pierce)for(const t of v.tr){if(t.hp<=0)continue;const p=left*(op.brk||1),a=Math.min(t.hp,p);t.hp=Math.round(t.hp-a);left=Math.max(0,Math.round((p-a)/(op.brk||1)));if(t.hp<=0)brk++;if(!left)break}
   v.hp-=left;if(v.hp<=0){v.hp=0;v.out=true;if(d===0){if(v.heavy)v.lostNow=true;else v.hp=1}}
   ev.push({k:'hit',s,u:u.i,v:v.i,dmg,crit,brk,guard,shot:op.shot,fx:op.fx,first:op.first!==false,to:snap(v)});return !v.out}
- function awaken(v,u){if(v.out||v.hl||v.hp/v.max>.5||u.out)return;const p=v.li+(v.hp/v.max<=.25?18:0)+(o.fh==='th'?12:0);if(rnd()*100<p){v.hl=true;ev.push({k:'hl',v:v.i,to:snap(v)});strike(0,v,u,true)}}
+ function awaken(v,u){if(v.out||v.hl||v.hp/v.max>.5||u.out)return;const p=v.li+(o.li||0)+(v.hp/v.max<=.25?18:0)+(o.fh==='th'?12:0);if(rnd()*100<p){v.hl=true;ev.push({k:'hl',v:v.i,to:snap(v)});strike(0,v,u,true)}}
  function strike(s,u,forced,counter){const foes=live(side[1-s]);if(!foes.length)return;const a=eff(u,s).atk*r(.88,1.12)*(u.hl&&!counter?1.1:1),crit=!!u.hl;let v=forced&&!forced.out?forced:foes[Math.floor(rnd()*foes.length)],hits=[];
   if(u.t==='toan')foes.forEach((x,i)=>{hits.push(x);hit(s,u,x,a*.52,{crit,fx:'wave',first:i===0})});
   else{hits.push(v);hit(s,u,v,a,{crit,pierce:u.t==='xuyen',fx:u.t==='xuyen'?'pierce':u.t==='manh'?'double':'slash'});if(u.t==='manh'){const nx=foes[foes.indexOf(v)+1]||foes[foes.indexOf(v)-1];if(nx){hits.push(nx);hit(s,u,nx,a*.55,{crit,fx:'double',first:false})}}}
@@ -29,7 +31,8 @@ function simulate(H,E,o,rnd=Math.random){const ev=[],r=(a,b)=>a+(b-a)*rnd(),live
  const shots=[];[0,1].forEach(s=>live(side[s]).forEach(u=>u.tr.forEach(t=>{if(TROOPS[t.t].shot&&t.hp>0)shots.push([s,u,t.t])})));
  if(!shots.length)ev.push({k:'note',n:'Không bên nào có lính bắn xa'});
  for(const[s,u,t]of shots){if(s===1&&o.plan==='dd'){if(!shots.dd){shots.dd=1;ev.push({k:'note',n:'Cả đội xuống địa đạo, né loạt bắn'})}continue}const f=live(side[1-s]);if(!f.length)break;const v=f[Math.floor(rnd()*f.length)];hit(s,u,v,TROOPS[t].shot*(1+.05*((s?MAPS[o.map].lv:u.lvv||1)-1)),{shot:t,brk:TROOPS[t].brk,fx:'volley'})}
- for(let rd=1;rd<=3&&live(H).length&&live(E).length;rd++){ev.push({k:'phase',n:'Tương kích',d:'Cận chiến, hiệp '+rd,adv});
+ for(rd=1;rd<=3&&live(H).length&&live(E).length;rd++){ev.push({k:'phase',n:'Tương kích',d:'Cận chiến, hiệp '+rd,adv});
+  if(rut&&rd===2){live(E).forEach(u=>u.tr.forEach(t=>t.hp=Math.floor(t.hp/2)));ev.push({k:'note',n:'Nước rút! Thuyền địch mắc cọc',e:E.map(snap)})}
   const ord=[...live(H).map(u=>[0,u]),...live(E).map(u=>[1,u])].map(([s,u])=>[s,u,eff(u,s).spd*r(.9,1.1)+(rd===1&&s===0&&o.plan==='tp'?999:0)]).sort((a,b)=>b[2]-a[2]);
   for(const[s,u]of ord){if(u.out)continue;if(!live(side[1-s]).length)break;strike(s,u)}}
  const eL=E.reduce((a,u)=>a+u.hp,0),all=!live(E).length,none=!live(H).length,hL=H.reduce((a,u)=>a+u.hp,0),ratio=1-eL/start;
