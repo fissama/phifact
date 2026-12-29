@@ -11,7 +11,7 @@ function foeUnits(map,step,plan,lost,rnd=Math.random){const m=MAPS[map],boss=ste
 function simulate(H,E,o,rnd=Math.random){const ev=[],r=(a,b)=>a+(b-a)*rnd(),live=a=>a.filter(u=>!u.out&&u.hp>0),side=[H,E],fm=[o.fh,o.fe],adv=beats(o.fh,o.fe)?1:beats(o.fe,o.fh)?-1:0;
  const ak=s=>(s===0?adv:-adv)*.2+1,start=E.reduce((a,u)=>a+u.hp,0),startH=H.reduce((a,u)=>a+u.hp,0);
  const snap=u=>({hp:Math.max(0,Math.round(u.hp)),tr:u.tr.map(t=>({...t})),out:u.out,hl:u.hl,lostNow:u.lostNow});
- const tbon=(u,k)=>u.tr.reduce((a,t)=>a+(t.hp>0&&TROOPS[t.t][k]?TROOPS[t.t][k]*(t.t==='tu'&&u.drum?2:1):0),0);
+ const tbon=(u,k)=>u.tr.reduce((a,t)=>a+(t.hp>0&&TROOPS[t.t][k]?TROOPS[t.t][k]*(TROOPS[t.t].goc==='tu'&&u.drum?2:1):0),0);
  // o.nhu: 1 là nhử, 2 là nhử đúng lúc nước rút. Hiệp đầu nhịn đòn, nước rút thì địch mắc cạn từ hiệp hai.
  let rd=0;const rut=o.nhu===2,nhuCong=s=>!o.nhu||!rd?1:rd===1?(s?NHU.dich:NHU.cong):rut&&!s?NHU.rut.cong:1;
  const eff=(u,s)=>({atk:u.atk*ak(s)*(fm[s]==='yn'?1.15:1)*(1+tbon(u,'atk'))*nhuCong(s),def:u.def*(fm[s]==='lc'?1.2:1)*(1+tbon(u,'def'))*(s===0&&o.plan==='cc'?1.25:1),spd:u.spd*(fm[s]==='nh'?1.3:1)*(s===0&&o.plan==='cc'?.7:1)*(s===1&&rut&&rd>1?NHU.rut.toc:1)});

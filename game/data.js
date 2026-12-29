@@ -45,10 +45,14 @@ const CH=[
  su:'Xe 843 bị kẹt ở cổng phụ bên trái của Dinh Độc Lập trưa 30/4/1975. Bảo vật quốc gia, thuộc Bảo tàng Lịch sử Quân sự Việt Nam.',hu:'Người em nổi tiếng, luôn thấy mình nợ anh một lời.'}];
 const C=Object.fromEntries(CH.map(c=>[c.id,c]));
 const TROOPS={
- no:{n:'Nỏ binh',d:'Bắn trước mỗi trận',hp:16,shot:9,cost:[20,40,10,10]},
- hd:{n:'Hỏa đồng',d:'Bắn trước, phá lính gấp đôi',hp:13,shot:7,brk:2,cost:[40,20,20,10]},
- tu:{n:'Tượng binh',d:'Tăng công 12%, có trống đồng thì 24%',hp:24,atk:.12,cost:[20,30,20,40]},
- kh:{n:'Khiên binh',d:'Nhiều quân, tăng thủ 15%',hp:34,def:.15,cost:[10,40,30,20]}};
+ no:{n:'Nỏ binh',d:'Bắn trước mỗi trận',hp:16,shot:9},
+ hd:{n:'Hỏa đồng',d:'Bắn trước, phá lính gấp đôi',hp:13,shot:7,brk:2},
+ tu:{n:'Tượng binh',d:'Tăng công 12%, có trống đồng thì 24%',hp:24,atk:.12},
+ kh:{n:'Khiên binh',d:'Nhiều quân, tăng thủ 15%',hp:34,def:.15}};
+// Mỗi loại có ba bậc, chỉ khác độ bền: đồng (khóa gốc), bạc (thêm 2), vàng (thêm 3). Kim Cương hộ giáp là lính hiếm nhất.
+const BAC=[['đồng',1],['bạc',1.2],['vàng',1.4]];
+for(const k of ['no','hd','tu','kh']){const g=TROOPS[k];g.goc=k;g.bac=1;[2,3].forEach(b=>TROOPS[k+b]={...g,n:g.n+' '+BAC[b-1][0],hp:Math.round(g.hp*BAC[b-1][1]),bac:b})}
+TROOPS.kc={n:'Kim Cương hộ giáp',d:'Rất bền, tăng thủ 10% và công 5%',hp:52,atk:.05,def:.1,goc:'kc',bac:4};
 const RES=['Đồng','Gỗ','Sơn','Gốm'];
 // Mỗi trận khắc trận đứng ngay sau nó trong vòng
 const FM=[
@@ -81,7 +85,10 @@ const QUESTS=[
  {id:'q7',n:'Vượt qua “Sương mù Cổ Loa”',v:s=>s.clear>0?1:0,m:1},
  {id:'q8',n:'Đủ đội 6 bảo vật',v:s=>s.team.filter(Boolean).length,m:6},
  {id:'q9',n:'Thu thập 9 bảo vật',v:s=>Object.keys(s.own).length,m:9},
- {id:'q10',n:'Vượt qua “Lòng chảo Điện Biên”',v:s=>s.clear>4?1:0,m:1}];
+ {id:'q10',n:'Vượt qua “Lòng chảo Điện Biên”',v:s=>s.clear>4?1:0,m:1},
+ {id:'d2',n:'Mở thêm đội: vượt chương 1',v:s=>s.clear>0?1:0,m:1,mo:1},
+ {id:'d3',n:'Mở thêm đội: vượt chương 3',v:s=>s.clear>2?1:0,m:1,mo:1},
+ {id:'d4',n:'Mở thêm đội: thắng 25 trận',v:s=>s.st.win,m:25,mo:1}];
 // Cảnh truyện: [người nói, câu]. '' là lời dẫn, 'x' là Kẻ Không Tên
 const SCENES={
  open:[['','Ở một ngôi đình không có trên bản đồ, những món đồ cổ thức dậy thành người.'],['ngoclu','Tầm Vông. Dậy đi. Thủ từ mới của đình đã đến.'],['tamvong','Em là Tầm Vông! Em không phải bảo vật quốc gia, nhưng em đánh được!'],['huongkhe','Nó nói thật đấy. Hôm qua nó vừa đánh gãy cái cối xay của em.'],['ngoclu','Ngoài kia, Vô Danh đang nuốt dần ký ức. Vật nào bị quên hẳn sẽ thành một trong số chúng.'],['tamvong','Vậy thì mình đi nhắc cho cả nước nhớ lại!']],
