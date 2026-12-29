@@ -5,44 +5,51 @@ const TYPES={
  xuyen:{n:'Xuyên',d:'Bỏ qua lính, đánh thẳng vào máu'},
  toan:{n:'Toàn trận',d:'Đánh mọi kẻ địch, lực nhẹ hơn'}};
 const ERAS={co:'Cổ đại',pk:'Phong kiến',hd:'Cận hiện đại'};
+// Độ hiếm theo bản chất hiện vật, không theo mạnh yếu. Mỗi bậc một loại sức mạnh. Số cân bằng ở SUC.
+const SUC={ben:1.2,ban:.5,chi:.3,cong:1.05,li:4};
+const RARS={
+ 1:{n:'Dân khí',s:'Sức dân',d:'Có 3 ô lính, lính đi kèm bền hơn 20%'},
+ 2:{n:'Quân khí',s:'Hỏa lực',d:'Tự bắn một phát trong pha Trương cơ, bằng 50% công'},
+ 3:{n:'Danh khí',s:'Tuyệt kỹ',d:'Tỉ lệ chí mạng 30%, người khác 8%'},
+ 4:{n:'Lễ khí',s:'Uy linh',d:'Cả đội tăng 5% công và 4% cơ hội Hiển Linh, không cộng dồn'}};
 // base: hp máu, atk công, def thủ, spd tốc, sc trinh sát, li tỉ lệ Hiển Linh (%), slot ô lính
 const CH=[
-{id:'ngoclu',age:40,n:'Ngọc Lũ',it:'Trống đồng Ngọc Lũ',era:'co',p:'Văn hóa Đông Sơn',t:'toan',rar:3,b:[62,21,13,14,22,22,3],
+{id:'ngoclu',age:30,n:'Ngọc Lũ',it:'Trống đồng Ngọc Lũ',era:'co',p:'Văn hóa Đông Sơn',t:'toan',rar:4,b:[56,13,13,15,22,22,2],
  say:['Nghe nhịp trống mà bước. Vội thì hỏng việc.','Mặt trống có ngôi sao ở giữa. Mỗi người trong đình là một tia của nó.'],hl:'Trống đã nổi. Tổ tiên đang nghe!',
- su:'Trống được phát hiện khoảng năm 1893–1894 ở làng Ngọc Lũ, Hà Nam. Hiện lưu giữ tại Bảo tàng Lịch sử Quốc gia và là bảo vật quốc gia.',hu:'Người thầy, trụ cột của đình. Trầm tĩnh, luôn đếm nhịp bằng đầu ngón tay.'},
-{id:'nua',age:19,n:'Nưa',it:'Kiếm ngắn núi Nưa',era:'co',p:'Văn hóa Đông Sơn',t:'nhanh',rar:2,b:[42,24,9,34,30,24,2],
+ su:'Trống được phát hiện khoảng năm 1893–1894 ở làng Ngọc Lũ, Hà Nam. Hiện lưu giữ tại Bảo tàng Lịch sử Quốc gia và là bảo vật quốc gia.',hu:'Người thầy trẻ, trụ cột của đình. Trầm tĩnh, luôn đếm nhịp bằng đầu ngón tay.'},
+{id:'nua',age:26,n:'Nưa',it:'Kiếm ngắn núi Nưa',era:'co',p:'Văn hóa Đông Sơn',t:'nhanh',rar:3,b:[48,32.5,10,34,28,24,2],
  say:['Ta đi trước. Ngươi giữ ánh đèn.','Người tạc trên chuôi vẫn nhìn ta mỗi đêm.'],hl:'Bà chúa trên chuôi kiếm, xin mượn tay người!',
  su:'Kiếm ngắn thời Đông Sơn có chuôi tạc khối tượng người, là bảo vật quốc gia, trưng bày tại Bảo tàng tỉnh Thanh Hóa.',hu:'Cận vệ ít lời, tự nhận là người hầu của nhân vật trên chuôi kiếm.'},
-{id:'coloa',age:26,n:'Cổ Loa',it:'Nỏ và mũi tên đồng Cổ Loa',era:'co',p:'Âu Lạc',t:'xuyen',rar:2,b:[45,25,10,24,32,18,2],
+{id:'coloa',age:28,n:'Cổ Loa',it:'Nỏ và mũi tên đồng Cổ Loa',era:'co',p:'Âu Lạc',t:'xuyen',rar:1,b:[46,29,10,24,32,18,3],
  say:['Cửa thành đã khóa. Ta kiểm lại lần nữa.','Đừng cho ai xem lẫy nỏ. Kể cả người thân.'],hl:'Lần này, thành sẽ không mất!',
  su:'Khảo cổ học tìm thấy ở khu thành Nội Cổ Loa lò đúc cùng hàng trăm khuôn đúc mũi tên đồng. Nỏ thần là truyền thuyết.',hu:'Đa nghi vì từng mất nước, nhưng nhớ hết tên từng người trong đình.'},
-{id:'tamkhi',age:34,n:'Tam Khí',it:'Đao cẩn tam khí',era:'pk',p:'Nhà Trần',t:'manh',rar:3,b:[56,30,12,20,16,24,2],
+{id:'tamkhi',age:25,n:'Tam Khí',it:'Đao cẩn tam khí',era:'pk',p:'Nhà Trần',t:'manh',rar:3,b:[54,24,12,20,18,22,2],
  say:['Có trận nào không? Tay ta ngứa rồi.','Uống chén rượu đã. Giặc đến thì đánh.'],hl:'Hào khí còn đây, ai dám bước qua!',
- su:'Thanh đao thời Trần có trang trí cẩn (khảm) kim loại, đã được công nhận là bảo vật quốc gia.',hu:'Chú tướng phóng khoáng, cười to, đánh lớn, mê rượu.'},
-{id:'vinhtran',age:37,n:'Vĩnh Trấn',it:'Ấn vàng “Đại Việt quốc Nguyễn chúa vĩnh trấn chi bảo”',era:'pk',p:'Chúa Nguyễn',t:'toan',rar:3,b:[52,22,15,12,26,18,3],
+ su:'Thanh đao thời Trần có trang trí cẩn (khảm) kim loại, đã được công nhận là bảo vật quốc gia.',hu:'Võ tướng trẻ phóng khoáng, cười to, đánh lớn, mê rượu.'},
+{id:'vinhtran',age:23,n:'Vĩnh Trấn',it:'Ấn vàng “Đại Việt quốc Nguyễn chúa vĩnh trấn chi bảo”',era:'pk',p:'Chúa Nguyễn',t:'toan',rar:4,b:[50,16.5,14,14,26,20,2],
  say:['Chưa đóng ấn thì chưa thành lệnh.','Sổ sách của đình bừa bộn quá. Đưa đây ta xem.'],hl:'Ấn đã hạ. Lệnh này không thu lại!',
  su:'Ấn vàng đúc năm 1709, nặng khoảng 2,35 kg, là bảo vật quốc gia từ năm 2016, thuộc Bảo tàng Lịch sử Quốc gia.',hu:'Quý công tử nghiêm khắc, viết chữ đẹp, sợ lửa.'},
-{id:'andan',age:20,n:'An Dân',it:'Bảo kiếm An dân',era:'pk',p:'Nhà Nguyễn',t:'nhanh',rar:2,b:[46,26,11,29,18,28,2],
+{id:'andan',age:19,n:'An Dân',it:'Bảo kiếm An dân',era:'pk',p:'Nhà Nguyễn',t:'nhanh',rar:3,b:[50,33.5,11,29,20,26,2],
  say:['Tên ta là An Dân. Ta vẫn đang học cách xứng với nó.','Đẹp để làm gì, nếu chưa từng che chở cho ai?'],hl:'Hôm nay ta sẽ xứng với tên mình!',
  su:'Thanh kiếm gắn với vua Khải Định, đã được công nhận là bảo vật quốc gia.',hu:'Đối thủ của Tầm Vông. Thiên tài kiêu ngạo, giấu nỗi sợ mình chỉ đẹp chứ không có ích.'},
-{id:'huongkhe',age:17,n:'Hương Khê',it:'Súng trường của nghĩa quân Hương Khê',era:'hd',p:'Phong trào Cần Vương',t:'nhanh',rar:2,b:[44,27,9,27,28,24,2],
+{id:'huongkhe',age:21,n:'Hương Khê',it:'Súng trường của nghĩa quân Hương Khê',era:'hd',p:'Phong trào Cần Vương',t:'nhanh',rar:1,b:[45,27.5,9,28,28,22,3],
  say:['Hỏng thì tháo ra, học, rồi làm lại.','Người ta bảo không làm được. Nên mình phải làm.'],hl:'Lò rèn trong rừng chưa bao giờ tắt!',
- su:'Trong khởi nghĩa Hương Khê (1885–1896), nghĩa quân chế súng theo mẫu súng trường Pháp 1874. Hiện vật trưng bày tại Bảo tàng Lịch sử Quốc gia.',hu:'Bạn thân của Tầm Vông. Thợ máy tự học, lì lợm, mặt lúc nào cũng lem muội than.'},
-{id:'tamvong',age:16,n:'Tầm Vông',it:'Gậy tầm vông vạt nhọn',era:'hd',p:'Kháng chiến chống Pháp',t:'xuyen',rar:1,b:[48,22,11,25,20,30,3],
+ su:'Trong khởi nghĩa Hương Khê (1885–1896), nghĩa quân chế súng theo mẫu súng trường Pháp 1874. Hiện vật trưng bày tại Bảo tàng Lịch sử Quốc gia.',hu:'Anh thợ rèn thân với Tầm Vông. Tự học nghề máy, lì lợm, mặt lúc nào cũng lem muội than.'},
+{id:'tamvong',age:17,n:'Tầm Vông',it:'Gậy tầm vông vạt nhọn',era:'hd',p:'Kháng chiến chống Pháp',t:'xuyen',rar:1,b:[48,26,11,25,20,28,3],
  say:['Em không quý hiếm gì đâu. Nhưng em không lùi!','Ăn cơm chưa? Ăn rồi mình đánh tiếp!'],hl:'Nhà nào cũng từng có một cây như em!',
  su:'Gậy tầm vông là vũ khí thô sơ của người dân, có mặt trong sưu tập hiện vật Cách mạng tháng Tám của Bảo tàng Lịch sử Quốc gia.',hu:'Nhân vật chính. Một cây gậy bình thường muốn chứng minh rằng thứ bình thường cũng đáng được nhớ.'},
-{id:'chuatram',age:30,n:'Chùa Trầm',it:'Súng Bazooka do quân giới Việt Nam chế tạo',era:'hd',p:'Kháng chiến chống Pháp',t:'xuyen',rar:3,b:[43,33,9,15,20,20,2],
+{id:'chuatram',age:15,n:'Chùa Trầm',it:'Súng Bazooka do quân giới Việt Nam chế tạo',era:'hd',p:'Kháng chiến chống Pháp',t:'xuyen',rar:2,b:[46,32,10,16,24,20,2],
  say:['Tính lại lần thứ mười bảy. Lần này đúng.','Xin đừng chạm vào bàn thí nghiệm.'],hl:'Sai số bằng không. Khai hỏa!',
- su:'Những quả đạn đầu tiên ra trận rạng sáng 3/3/1947. Quân giới do kỹ sư Trần Đại Nghĩa dẫn dắt.',hu:'Kỹ sư trẻ mất ngủ, lấy tên từ nơi mình ra trận lần đầu.'},
-{id:'enbac',age:22,n:'Én Bạc',it:'Máy bay MiG-21 số hiệu 4324',era:'hd',p:'Kháng chiến chống Mỹ',t:'nhanh',rar:3,b:[45,29,8,42,34,22,2],
- say:['Chín người từng ngồi trong tôi. Tôi nhớ giọng từng người.','Trời hôm nay trong. Tầm nhìn tốt.'],hl:'Chín người cùng cất cánh với tôi!',
- su:'Chín phi công đã lần lượt lái chiếc máy bay này. Hiện vật là bảo vật quốc gia, trưng bày tại Bảo tàng Lịch sử Quân sự Việt Nam.',hu:'Điềm đạm, hay nhìn trời, giữ trong lòng chín giọng nói.'},
-{id:'t390',age:28,n:'Ba Chín Mươi',it:'Xe tăng T-59 số hiệu 390',era:'hd',p:'Kháng chiến chống Mỹ',t:'manh',rar:3,b:[70,27,18,10,12,18,3],
- say:['Ai tới trước đâu quan trọng. Tới cùng nhau là được.','Tám Bốn Ba lại kẹt ở cửa rồi. Để tôi ra đẩy.'],hl:'Đường này để tôi mở!',
- su:'Trưa 30/4/1975, xe 390 vào sân Dinh Độc Lập trước. Hiện vật là bảo vật quốc gia, thuộc Bảo tàng Tăng Thiết giáp.',hu:'Người anh hiền, to cao, luôn đứng chắn trước đội. Đến trước nhưng ít khi kể.'},
-{id:'t843',age:24,n:'Tám Bốn Ba',it:'Xe tăng T-54B số hiệu 843',era:'hd',p:'Kháng chiến chống Mỹ',t:'manh',rar:3,b:[66,29,16,12,12,22,3],
- say:['Ảnh tôi thì nhiều, nhưng anh tôi mới là người vào trước.','Lần sau tôi sẽ đo cửa kỹ hơn.'],hl:'Cửa nào cũng phải mở!',
- su:'Xe 843 bị kẹt ở cổng phụ bên trái của Dinh Độc Lập trưa 30/4/1975. Bảo vật quốc gia, thuộc Bảo tàng Lịch sử Quân sự Việt Nam.',hu:'Người em nổi tiếng, luôn thấy mình nợ anh một lời.'}];
+ su:'Những quả đạn đầu tiên ra trận rạng sáng 3/3/1947. Quân giới do kỹ sư Trần Đại Nghĩa dẫn dắt.',hu:'Thần đồng chế tạo ham thức khuya, lấy tên từ nơi mình ra trận lần đầu.'},
+{id:'enbac',age:14,n:'Én Bạc',it:'Máy bay MiG-21 số hiệu 4324',era:'hd',p:'Kháng chiến chống Mỹ',t:'nhanh',rar:2,b:[44,26,9,38,30,20,2],
+ say:['Chín chú phi công từng bay cùng em. Em nhớ giọng từng chú.','Trời hôm nay trong. Tầm nhìn tốt.'],hl:'Chín chú cùng cất cánh với em!',
+ su:'Chín phi công đã lần lượt lái chiếc máy bay này. Hiện vật là bảo vật quốc gia, trưng bày tại Bảo tàng Lịch sử Quân sự Việt Nam.',hu:'Cậu bé điềm đạm, hay nhìn trời, giữ trong lòng chín giọng nói.'},
+{id:'t390',age:12,n:'Ba Chín Mươi',it:'Xe tăng T-59 số hiệu 390',era:'hd',p:'Kháng chiến chống Mỹ',t:'manh',rar:2,b:[58,18,15,12,14,18,2],
+ say:['Ai tới trước đâu quan trọng. Tới cùng nhau là được.','Tám Bốn Ba lại kẹt ở cửa rồi. Để em ra đẩy.'],hl:'Đường này để em mở!',
+ su:'Trưa 30/4/1975, xe 390 vào sân Dinh Độc Lập trước. Hiện vật là bảo vật quốc gia, thuộc Bảo tàng Tăng Thiết giáp.',hu:'Người anh nhỏ mà già dặn, hay nhường, luôn đứng chắn trước đội. Đến trước nhưng ít khi kể.'},
+{id:'t843',age:10,n:'Tám Bốn Ba',it:'Xe tăng T-54B số hiệu 843',era:'hd',p:'Kháng chiến chống Mỹ',t:'manh',rar:2,b:[55,19,14,14,14,22,2],
+ say:['Ảnh em thì nhiều, nhưng anh em mới là người vào trước.','Lần sau em sẽ đo cửa kỹ hơn.'],hl:'Cửa nào cũng phải mở!',
+ su:'Xe 843 bị kẹt ở cổng phụ bên trái của Dinh Độc Lập trưa 30/4/1975. Bảo vật quốc gia, thuộc Bảo tàng Lịch sử Quân sự Việt Nam.',hu:'Người em út ồn ào, nổi tiếng, luôn thấy mình nợ anh một lời.'}];
 const C=Object.fromEntries(CH.map(c=>[c.id,c]));
 const TROOPS={
  no:{n:'Nỏ binh',d:'Bắn trước mỗi trận',hp:16,shot:9,cost:[20,40,10,10]},
@@ -90,18 +97,18 @@ const SCENES={
  a1:[['','Chương 2. Cọc gỗ Bạch Đằng.'],['andan','Một cây gậy cũng ra trận à? Đứng sau ta mà nhìn.'],['tamvong','Đánh cả đội đi! Một mình anh không xong đâu!'],['andan','Ta chưa bao giờ cần ai.']],
  b1:[['andan','Lúc nãy… sao cậu lại đỡ đòn cho tôi?'],['tamvong','Thì anh ở trước mặt em mà.'],['andan','Đồ ngốc. Lần sau tôi trả.']],
  a2:[['','Chương 3. Đêm Kỷ Dậu.'],['ngoclu','Nghe này Tầm Vông. Trống có vỡ thì nhịp vẫn còn, miễn là có người nhớ.'],['tamvong','Sao tự nhiên thầy nói vậy?']],
- b2:[['x','Ngươi là cây gậy đó à? Ta cũng từng là vật thường. Không ai nhớ ta cả.'],['ngoclu','Lùi lại, Tầm Vông!'],['','Tiếng trống tắt giữa chừng. Ngọc Lũ biến mất trong khói.'],['tamkhi','…Khóc xong thì đứng lên, nhóc. Chú đi cùng.']],
- a3:[['','Chương 4. Lò rèn Vũ Quang.'],['huongkhe','Mày nứt từ đầu tới chân rồi mà còn đòi đi.'],['tamvong','Thầy đang đợi.'],['huongkhe','Thì vào lò. Tao rèn lại mày. Không ai làm được thì mình làm.']],
- b3:[['tamvong','Lửa này ấm ghê. Như có cả làng ngồi quanh.'],['chuatram','Theo tính toán, cậu phải gãy rồi. Tôi muốn đi theo để xem mình sai ở đâu.']],
+ b2:[['x','Ngươi là cây gậy đó à? Ta cũng từng là vật thường. Không ai nhớ ta cả.'],['ngoclu','Lùi lại, Tầm Vông!'],['','Tiếng trống tắt giữa chừng. Ngọc Lũ biến mất trong khói.'],['tamkhi','…Khóc xong thì đứng lên, nhóc. Anh đi cùng.']],
+ a3:[['','Chương 4. Lò rèn Vũ Quang.'],['huongkhe','Em nứt từ đầu tới chân rồi mà còn đòi đi.'],['tamvong','Thầy đang đợi.'],['huongkhe','Thì vào lò. Anh rèn lại cho. Không ai làm được thì mình làm.']],
+ b3:[['tamvong','Lửa này ấm ghê. Như có cả làng ngồi quanh.'],['chuatram','Theo tính toán, anh phải gãy rồi. Em muốn đi theo để xem mình sai ở đâu.']],
  a4:[['','Chương 5. Lòng chảo Điện Biên.'],['x','Ngươi cứu được ai? Rồi ngươi cũng sẽ bị quên.'],['tamvong','Có thể. Nhưng hôm nay em nhớ anh. Vậy là có một người rồi.']],
  b4:[['','Một nhịp trống vang lên trong mưa.'],['ngoclu','Nhịp của con vẫn còn vội lắm, Tầm Vông.'],['tamvong','Thầy!'],['x','Nhớ ta… thì gọi ta là gì?'],['tamvong','Để em đi tìm tên cho anh. Hứa đấy.'],['','Hết phần 1. Cảm ơn bạn đã chơi thử.']]};
 const TALKS=[
  ['t390','t843','Anh vào trước mà báo toàn đăng ảnh em.','Ảnh em đẹp hơn. Anh treo một tấm trong tháp pháo đấy.'],
- ['ngoclu','enbac','Trên mặt trống của ta cũng có chim bay.','Vậy ra người đã nhìn lên trời trước tôi hai nghìn năm.'],
+ ['ngoclu','enbac','Trên mặt trống của ta cũng có chim bay.','Vậy ra thầy đã nhìn lên trời trước em hai nghìn năm.'],
  ['andan','tamvong','Ngươi chỉ là một cây gậy, sao ai cũng nhớ?','Chắc tại nhà nào cũng có một cây.'],
  ['coloa','nua','Đêm qua có người đi qua cổng thành.','Là ta. Ta đi tuần giúp ngươi.'],
  ['huongkhe','chuatram','Cậu có bản vẽ hẳn hoi cơ à?','Bản vẽ này bắt đầu từ những người như anh.'],
  ['tamkhi','vinhtran','Đóng cho ta một dấu, ta xin ba vò rượu.','Bác bỏ.']];
 // Đặt tranh thật vào thư mục art/ rồi khai báo, ví dụ: {ngoclu:'art/ngoclu.png'}
 const ART={};
-if(typeof module!=='undefined')module.exports={TYPES,ERAS,CH,C,TROOPS,RES,FM,PLANS,MAPS,FOES,QUESTS,TALKS,SCENES};
+if(typeof module!=='undefined')module.exports={SUC,RARS,TYPES,ERAS,CH,C,TROOPS,RES,FM,PLANS,MAPS,FOES,QUESTS,TALKS,SCENES};
