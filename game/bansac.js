@@ -1,11 +1,11 @@
 // Cơ chế bản sắc: Hội Diên Hồng, con nước Bạch Đằng, Khắc bia. Lời, số và manh mối sửa ở đây.
 // Kế sách mỗi người ủng hộ. Người chưa có tên ở đây thì chọn theo kiểu đánh.
 const UNG={
- tamkhi:['tp','Đánh trước đi! Chờ nữa rượu nguội mất.'],andan:['tp','Ra tay trước. Ta không thích bị động.'],t843:['tp','Lên trước! Lần này tôi đã đo cửa rồi.'],
+ tamkhi:['tp','Đánh trước đi! Chờ nữa rượu nguội mất.'],andan:['tp','Ra tay trước. Ta không thích bị động.'],t843:['tp','Lên trước! Lần này em đã đo cửa rồi.'],
  nua:['vk','Dọn sạch lối đi. Để chúng tự mệt.'],enbac:['vk','Nhìn từ trên cao, đường tiếp tế của chúng rất dài.'],
  tamvong:['tc','Mình nói chuyện với họ trước được không?'],ngoclu:['tc','Đánh vào lòng người. Lâu hơn, nhưng bền.'],
- t390:['cc','Cứ chậm mà chắc. Tôi đi đầu.'],chuatram:['cc','Tôi tính rồi. Tiến từng bước là ít sai số nhất.'],vinhtran:['cc','Có thứ tự thì mới có thắng lợi.'],
- huongkhe:['dd','Đào hầm đi. Tao đào nhanh lắm.'],coloa:['dd','Đi dưới đất. Không ai thấy, không ai báo.']};
+ t390:['cc','Cứ chậm mà chắc. Em đi đầu.'],chuatram:['cc','Em tính rồi. Tiến từng bước là ít sai số nhất.'],vinhtran:['cc','Có thứ tự thì mới có thắng lợi.'],
+ huongkhe:['dd','Đào hầm đi. Anh đào nhanh lắm.'],coloa:['dd','Đi dưới đất. Không ai thấy, không ai báo.']};
 const UNG_KIEU={nhanh:'tp',manh:'cc',xuyen:'dd',toan:'tc'},DONG_LONG=5;
 const ungHo=id=>(UNG[id]||[UNG_KIEU[C[id].t]])[0];
 // Đồng lòng: kế được nhiều người theo nhất, có ít nhất 2 người ủng hộ. Bằng phiếu thì kế nào cũng được.
