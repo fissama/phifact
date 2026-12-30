@@ -61,8 +61,7 @@ jobs:
         with: { name: anh-chup, path: anh-chup, retention-days: 7, if-no-files-found: ignore }
 
   image:
-    # Đóng gói thử, không đẩy đi đâu: hỏng thì biết ngay ở PR.
-    if: github.event_name == 'pull_request'
+    # Đóng gói thử và chạy lên như trên cụm, không đẩy đi đâu.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
