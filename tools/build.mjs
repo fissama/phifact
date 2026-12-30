@@ -23,7 +23,7 @@ await Promise.all(readdirSync(path.join(G,'tranh')).filter(f=>f.endsWith('.webp'
  if(k.startsWith('bg-')&&m.width>1280)await them('nho',sharp(b).resize({width:1280}),74);
  else if(m.height>=1600)await them('nho',sharp(b).resize({height:840}),80);
  // Khung mặt: hệ 300x420 của game quy về kích thước ảnh thật
- if(MAT[k]){const t=m.width/300,[x,y,w]=MAT[k].map(v=>Math.round(v*t));await them('mat',sharp(b).extract({left:x,top:y,width:Math.min(w,m.width-x),height:Math.min(w,m.height-y)}).resize(240,240,{fit:'cover'}),84)}}));
+ if(MAT[k]){const t=m.width/300,[x,y,w]=MAT[k].map(v=>Math.round(v*t));await them('mat',sharp(b).extract({left:x,top:y,width:Math.min(w,m.width-x),height:Math.min(w,m.height-y)}).resize(200,200,{fit:'cover'}),78)}}));
 
 /* kiểu dáng và font */
 const html=doc('index.html'),font=[];
