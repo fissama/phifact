@@ -1,0 +1,32 @@
+name: staging
+
+# Gộp vào develop, hoặc đẩy lên release/* và hotfix/*: kiểm tra, đóng gói, đưa lên BẢN THỬ. Không bao giờ đụng tới live.
+on:
+  push:
+    branches: [develop, 'release/**', 'hotfix/**']
+    # Tranh nguồn và tài liệu không làm game thay đổi.
+    paths-ignore: ['**.md', 'art-ref/**', 'docs/**', 'deploy/infra/**', 'supabase/**']
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Bật bằng biến repo HOMELAB=true sau khi dựng xong (docs/DEPLOY.md). Trước đó workflow chỉ kiểm tra.
+  image:
+    needs: ci
+    if: vars.HOMELAB == 'true'
+    uses: ./.github/workflows/image.yml
+    secrets: inherit
+
+  len-ban-thu:
+    needs: image
+    uses: ./.github/workflows/rollout.yml
+    with: { env: staging, version: '${{ needs.image.outputs.tag }}' }
+    secrets: inherit

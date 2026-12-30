@@ -1,0 +1,81 @@
+name: ci
+
+# Kiểm tra mọi PR. staging.yml và release.yml gọi lại đúng các bước này. Không đẩy image, không đụng tới bản thử hay live.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  workflow_call: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quy-uoc:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Tiêu đề, nhánh và số phiên bản đúng quy ước
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          FROM: ${{ github.head_ref }}
+          TO: ${{ github.base_ref }}
+        run: tools/ops/kiem-pr.sh "$TITLE" "$FROM" "$TO"
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Luật chơi, bản lưu, đồng bộ, quyền trên database
+        run: npm test
+      - name: Đóng gói và kiểm hạn mức dung lượng
+        run: npm run build | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Thư viện có lỗ hổng nghiêm trọng không
+        run: npm audit --audit-level=high
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Chơi thử trên bản đã đóng gói
+        env: { SHOTS: anh-chup }
+        run: mkdir -p anh-chup && npm run test:e2e:dist
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: anh-chup, path: anh-chup, retention-days: 7, if-no-files-found: ignore }
+
+  image:
+    # Đóng gói thử, không đẩy đi đâu: hỏng thì biết ngay ở PR.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f deploy/web/Dockerfile --build-arg BUILD_ID=thu -t web .
+      - name: Thiếu cấu hình thì phải từ chối chạy
+        run: if docker run --rm web nginx -t; then echo "::error::Image chạy dù thiếu SUPABASE_URL"; exit 1; fi
+      - name: Web lên được với hệ thống file chỉ đọc
+        run: |
+          docker run -d --name web --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -p 8080:8080 \
+            -e SUPABASE_URL=https://thu.supabase.co -e SUPABASE_KEY=sb_publishable_thu web
+          for _ in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 1; done
+          grep '"build":"thu"' <<< "$(curl -fs localhost:8080/version.json)"
+          grep 'thu.supabase.co' <<< "$(curl -fs localhost:8080/config.js)"
+          test "$(curl -fs localhost:8080/status.json)" = '{"state":"open"}'
+          js="$(curl -fs localhost:8080/ | grep -oE 'a\.[0-9a-f]{10}\.js')"
+          curl -fsI "localhost:8080/$js" | grep -i 'cache-control: .*immutable'

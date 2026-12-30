@@ -1,0 +1,21 @@
+# Áp dụng tay một lần: ssh philand-01 'sudo k3s kubectl apply -f -' < deploy/argocd/phifact-staging.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: phifact-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/fissama/phifact-infra.git
+    targetRevision: main
+    path: deploy/phifact-staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: phifact-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

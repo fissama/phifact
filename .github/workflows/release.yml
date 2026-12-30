@@ -1,0 +1,66 @@
+name: release
+
+# Gộp release/* hoặc hotfix/* vào main: kiểm tra, dùng lại image đã thử, gắn vX.Y.Z và viết trang Releases.
+# CHƯA đổi gì trên live. Muốn lên live thì bấm workflow `rollout`.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['art-ref/**', 'docs/**']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: ci
+    if: vars.HOMELAB == 'true'
+    uses: ./.github/workflows/image.yml
+    secrets: inherit
+
+  gan-the:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Số phiên bản
+        id: so
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$V" >/dev/null; then
+            [ "$(git rev-parse "$V^{commit}")" = "$GITHUB_SHA" ] && { echo "co=true" >> "$GITHUB_OUTPUT"; exit 0; }
+            echo "::error::$V đã phát hành rồi. main chỉ nhận release/* hoặc hotfix/* có số mới."; exit 1
+          fi
+      - name: Đăng nhập Harbor
+        env:
+          HARBOR_HOST: ${{ secrets.HARBOR_HOST }}
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PASS: ${{ secrets.HARBOR_PASS }}
+        run: echo "$HARBOR_PASS" | docker login "$HARBOR_HOST" -u "$HARBOR_USER" --password-stdin
+      - name: Gắn số phiên bản cho đúng image đã thử
+        env:
+          REPO: ${{ secrets.HARBOR_HOST }}/phifact/phifact-web
+          FROM: ${{ needs.image.outputs.tag }}
+          VERSION: ${{ steps.so.outputs.v }}
+        run: docker buildx imagetools create -t "$REPO:$VERSION" "$REPO:$FROM"
+      - name: Thẻ git và trang Releases
+        if: steps.so.outputs.co != 'true'
+        env:
+          VERSION: ${{ steps.so.outputs.v }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/ops/ghi-chu.sh "${VERSION#v}" > /tmp/ghi-chu.md
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file /tmp/ghi-chu.md
+          { echo "## Đã chốt $VERSION, chưa lên live"; echo "Bấm workflow \`rollout\` với version \`$VERSION\`. Sau đó chạy \`tools/ops/ban.sh ve-develop\`."; echo; cat /tmp/ghi-chu.md; } >> "$GITHUB_STEP_SUMMARY"

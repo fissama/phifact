@@ -1,0 +1,46 @@
+name: image
+
+# Đóng gói và đẩy lên Harbor với tag b-<mã nội dung>. Nội dung giống nhau thì mã giống nhau và image được dùng lại,
+# nên bản lên live đúng là bản đã chạy ở bản thử, kể cả khi commit gộp vào main có sha khác.
+on:
+  workflow_call:
+    outputs:
+      tag: { value: '${{ jobs.build.outputs.tag }}' }
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ban.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Đăng nhập Harbor
+        # Truyền qua env vì tên robot có dấu '$' (robot$phifact+phifact-ci), viết thẳng vào lệnh sẽ bị bash hiểu là biến.
+        env:
+          HARBOR_HOST: ${{ secrets.HARBOR_HOST }}
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PASS: ${{ secrets.HARBOR_PASS }}
+        run: echo "$HARBOR_PASS" | docker login "$HARBOR_HOST" -u "$HARBOR_USER" --password-stdin
+
+      - name: Mã bản, và đã đóng gói chưa
+        id: ban
+        env:
+          HARBOR_HOST: ${{ secrets.HARBOR_HOST }}
+        run: |
+          ID="$(tools/ops/ma-ban.sh HEAD)"
+          { echo "ID=$ID"; echo "IMAGE=$HARBOR_HOST/phifact/phifact-web:b-$ID"; } >> "$GITHUB_ENV"
+          echo "tag=b-$ID" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "$HARBOR_HOST/phifact/phifact-web:b-$ID" >/dev/null 2>&1; then
+            echo "Đã có b-$ID trên Harbor, dùng lại."
+            echo "co=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Đóng gói và đẩy lên
+        if: steps.ban.outputs.co != 'true'
+        run: |
+          docker build -f deploy/web/Dockerfile --build-arg BUILD_ID="$ID" -t "$IMAGE" .
+          docker push "$IMAGE"

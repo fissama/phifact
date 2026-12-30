@@ -1,0 +1,79 @@
+name: rollout
+
+# Đưa một bản đã chốt lên live bằng cách đổi tag trong phifact-infra, ArgoCD làm phần còn lại.
+# Lùi bản cũng là nút này, với số bản cũ.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Bản cần đưa lên live, ví dụ v0.1.0', required: true }
+  workflow_call:
+    inputs:
+      env: { type: string, required: true }
+      version: { type: string, required: true }
+
+concurrency:
+  group: rollout-${{ inputs.env || 'live' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ENV: ${{ inputs.env || 'live' }}
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    # Settings > Environments > production > Required reviewers: thêm một lần xác nhận trước khi lên live, nếu muốn.
+    environment: ${{ inputs.env || 'production' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Đăng nhập Harbor
+        env:
+          HARBOR_HOST: ${{ secrets.HARBOR_HOST }}
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PASS: ${{ secrets.HARBOR_PASS }}
+        run: echo "$HARBOR_PASS" | docker login "$HARBOR_HOST" -u "$HARBOR_USER" --password-stdin
+      - name: Bản này có thật không
+        id: ban
+        env:
+          REPO: ${{ secrets.HARBOR_HOST }}/phifact/phifact-web
+        run: |
+          if [ "$ENV" = live ]; then
+            [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Live chỉ nhận bản vX.Y.Z"; exit 1; }
+          fi
+          docker manifest inspect "$REPO:$VERSION" >/dev/null || { echo "::error::Harbor chưa có $VERSION"; exit 1; }
+      - name: Đổi tag trong phifact-infra
+        env:
+          INFRA_DEPLOY_KEY: ${{ secrets.INFRA_DEPLOY_KEY }}
+          INFRA_KNOWN_HOSTS: ${{ secrets.INFRA_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$INFRA_DEPLOY_KEY" > ~/.ssh/id_deploy; printf '%s\n' "$INFRA_KNOWN_HOSTS" > ~/.ssh/known_hosts)
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone -q git@github.com:fissama/phifact-infra.git /tmp/infra
+          infra() { git -C /tmp/infra "$@"; }
+          infra config user.name phifact-release-bot
+          infra config user.email phifact-release-bot@users.noreply.github.com
+          for i in 1 2 3 4 5; do
+            tools/ops/set-version.sh /tmp/infra "$ENV" "$VERSION"
+            if infra diff --quiet; then echo "Manifest đã đúng $VERSION."; exit 0; fi
+            infra commit -qam "chore(deploy): $ENV $VERSION"
+            infra push -q origin HEAD:main && exit 0
+            echo "Có người vừa đẩy vào infra, thử lại lần $i"
+            infra fetch -q origin && infra reset -q --hard origin/main
+          done
+          echo "::error::Không push được lên phifact-infra"; exit 1
+      - name: Chờ bản mới xuất hiện
+        env:
+          HOST: ${{ inputs.env == 'staging' && 'thu-phifact.philand.io.vn' || 'phifact.philand.io.vn' }}
+        run: |
+          # Bản thử nhận tag b-<mã>, so thẳng mã. Live nhận vX.Y.Z, so số phiên bản.
+          if [ "$ENV" = live ]; then WANT="\"version\":\"${VERSION#v}\""; else WANT="\"build\":\"${VERSION#b-}\""; fi
+          for _ in $(seq 1 30); do
+            GOT="$(curl -fsS -m 10 "https://$HOST/version.json" 2>/dev/null || true)"
+            case "$GOT" in *"$WANT"*) echo "$HOST đang chạy $VERSION"; exit 0 ;; esac
+            sleep 10
+          done
+          echo "::warning::Sau 5 phút $HOST chưa báo bản $VERSION (đang là ${GOT:-không rõ}). Xem ArgoCD, hoặc Cloudflare Access đang chặn bản thử."
