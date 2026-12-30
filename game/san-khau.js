@@ -77,7 +77,7 @@ function lay(id,hl){const n=ve(id,hl);let t=kho.get(n.k);if(t){kho.delete(n.k);k
  return t}
 
 /* trạng thái và vòng lặp */
-let chay=0,W=1,H=1,khung=null,ti=1,R=[0,0,1,1],A={},C=null,M=0,ds=[],truoc=0,dem=0,tong=0,luot=0;
+let chay=0,W=1,H=1,khung=null,ti=1,R=[0,0,1,1],A={},C=null,M=0,ds=[],truoc=0,veCuoi=0,dem=0,tong=0,luot=0;
 const doCo=()=>{const e=cv.parentNode;if(!e)return;W=e.clientWidth||1;H=e.clientHeight||1;gl.setPixelRatio(Math.min(devicePixelRatio||1,2)*ti);gl.setSize(W,H,false);cam.right=W;cam.bottom=H;cam.updateProjectionMatrix();
  cut.scale.set(W,H,1);cut.position.set(W/2,H/2,0);uC.tl.value=W/H;uH.w.value=W;uH.hh.value=H;uH.px.value=gl.getPixelRatio();
  const a=e.getBoundingClientRect(),b=khung.getBoundingClientRect(),h=b.height*(W>640?1.12:1.25);R=[b.left-a.left+b.width/2,b.bottom-a.top-h/2,h*300/420,h]};
@@ -86,7 +86,9 @@ const dat=(m,x,y,h,a,s=0)=>{m.visible=a>.004;m.position.set(x,y,0);m.scale.set(h
 // Máy yếu thì hạ dần độ phân giải, cuối cùng tắt hoa bay. Bỏ qua khung dài bất thường (đổi tab, giải mã).
 function canChinh(d){if(d>250)return;tong+=d;if(++dem<45)return;const tb=tong/dem;dem=tong=0;if(tb<24)return;if(ti>.45){ti=Math.max(.45,ti*.78);doCo()}else hoa.visible=false}
 function ve1(n){if(!chay)return;try{ve2(n)}catch(e){console.error(e);dung();cv.remove();hong()}}
-function ve2(n){chay=requestAnimationFrame(ve1);canChinh(n-truoc);truoc=n;O.value=n/1000;
+function ve2(n){chay=requestAnimationFrame(ve1);canChinh(n-truoc);truoc=n;
+ // Chỉ còn hoa bay và nhịp thở thì vẽ khoảng 30 hình/giây cho đỡ nóng máy; có chuyển động thật thì vẽ đủ.
+ const dong=ds.length||C||n-A.t0<260||A.lao&&n-A.lao<260||M&&n-M<1800;if(!dong&&n-veCuoi<28)return;veCuoi=n;O.value=n/1000;
  const k=ra((n-A.t0)/200),tho=nhe?0:Math.sin(n/900)*.004,l=A.lao?kep((n-A.lao)/230):1,lx=Math.sin(l*Math.PI)*(A.huong||1)*R[2]*.13;
  if(C){const q=(n-C.t0)/C.dai,v=ra(q*5),r=kep((1-q)*7);cut.visible=true;uC.a.value=Math.min(v,r);const h=H*1.32;if(C.x){nv.material.uniforms.m.value=C.x;dat(nv,W*.27-(1-v)*W*.35+q*W*.025,H*.74,h,Math.min(v,r),kep(1-q*7))}else nv.visible=false;cu.visible=false;if(q>=1){C=null;cut.visible=false;if(A.x)nv.material.uniforms.m.value=A.x;else nv.visible=false}}
  else{if(A.x)dat(nv,R[0]-(1-k)*R[2]*.22+lx,R[1],R[3]*(1+tho),k);if(A.cu&&k<1){cu.material.uniforms.m.value=A.cu;dat(cu,R[0]+k*R[2]*.12,R[1],R[3],1-k)}else cu.visible=false}
