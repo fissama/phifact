@@ -29,12 +29,12 @@ Chép `.webp` vào `game/tranh/`, thêm tên vào `CO` trong `game/tranh.js`; c�
 
 ## Số đo ngày 30/12/2026
 
-Chrome giả lập điện thoại, mạng 1,6 Mbps trễ 150 ms, CPU chậm 4 lần, dùng 86 ảnh HUD của nhánh `feat/gan-tranh`. Trung bình 3 lần đo.
+Chrome giả lập điện thoại, mạng 1,6 Mbps trễ 150 ms, CPU chậm 4 lần, với bộ tranh HUD đang có ở `develop`. Trung bình 3 lần đo.
 
 | | Trước | Sau |
 |---|---|---|
-| Từ đăng nhập đến vào đình | 4,9 giây | 2,0 giây |
-| Ảnh tải trước khi vào đình | 1.055 KB | 368 KB |
-| Mở lại game | 1,8 giây | 0,7 giây |
+| Từ đăng nhập đến vào đình | 8,2 giây | 2,6 giây |
+| Ảnh tải trước khi vào đình | 1.760 KB | 527 KB |
+| Mở lại game | 2,0 giây | 0,7 giây |
 
 Hiện màn đăng nhập chưa so được: bản cũ lấy font từ Google, máy đo chặn địa chỉ đó. **Tốc độ khung hình trong trận chưa đo trên GPU thật**, máy đo giả lập GPU bằng CPU. Cần thử trên điện thoại thật khi có bản thử.

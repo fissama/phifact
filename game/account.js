@@ -56,11 +56,11 @@ async function ask(mine,theirs){await idle();app.mod(`<h2>Chọn tiến trình</
 const cong=h=>{$('#gate .to').innerHTML=h};
 const tai=(m,p)=>{const e=$('#gate .tai');if(!e)cong(`<div class="tai"><p role="status"></p><div class="hp"><i style="width:0"></i></div></div>`);$('#gate .tai p').textContent=m;$('#gate .tai i').style.width=p+'%'};
 const hong=(m='Không tải được tiến trình. Hãy kiểm tra mạng rồi thử lại.',cu)=>cong(`<h2>Chưa vào được đình</h2><p role="alert">${m}</p><div class="row">${app.btn('tkthu',cu?'Tải lại trang':'Thử lại','','pri')}${on()?app.btn('tkra','Đăng xuất'):''}</div>`);
-async function xong(){const run=vao;if(!run||xong.dang)return;xong.dang=true;// Icon chỉ dùng ở màn khác thì tải sau, không bắt người chơi chờ ở cổng
- const l=app.tranh().filter(u=>!/\/ui-(?!dong|go\.|son|gom)/.test(u));let n=0;const buoc=()=>tai('Đang mở cổng đình…',50+50*n/(l.length+1));buoc();
+async function xong(){const run=vao;if(!run||xong.dang)return;xong.dang=true;// Tranh của màn khác thì tải sau khi đã vào đình, không bắt người chơi chờ ở cổng
+ const tat=app.tranh(),sau=u=>/\/ui-(?!dong|go\.|son|gom|cot|cuavong|logo)|\/bg-cuon/.test(u),l=tat.filter(u=>!sau(u));let n=0;const buoc=()=>tai('Đang mở cổng đình…',50+50*n/(l.length+1));buoc();
  const cho=[...l.map(src=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=src})),document.fonts?document.fonts.ready:0].map(p=>Promise.resolve(p).then(()=>{n++;buoc()}));
  await Promise.race([Promise.all(cho),new Promise(r=>setTimeout(r,8000))]);
- vao=null;xong.dang=false;$('#gate').hidden=true;$('#gate').innerHTML='';run();if(st&&st!=='xong'&&st!=='dang')app.toast(ST[st])}
+ vao=null;xong.dang=false;$('#gate').hidden=true;$('#gate').innerHTML='';run();setTimeout(()=>tat.filter(sau).forEach(u=>new Image().src=u),1500);if(st&&st!=='xong'&&st!=='dang')app.toast(ST[st])}
 function enter(run){if(!enabled())return run();vao=run;const g=$('#gate');g.innerHTML=`${app.nen()}<div class="gt">${app.logo()}<h1>Hồn cổ vật</h1><div class="to"></div></div>`;g.hidden=false;
  const h=new URLSearchParams(location.hash.slice(1)),loi=h.get('error_code')||h.get('error');let tin='';try{tin=sessionStorage.getItem(TIN)||'';sessionStorage.removeItem(TIN)}catch(e){}
  if(loi){history.replaceState(null,'',here());tin=ERR[loi]||'Liên kết không dùng được. Hãy yêu cầu thư mới.'}
