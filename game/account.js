@@ -1,6 +1,6 @@
 // Tài khoản: đăng ký, đăng nhập, và nối bản lưu với server qua sync.js.
 const Account=(()=>{
-const LIB='vendor/supabase-2.121.0.js',SES='hon-co-vat-1:phien',WHO='hon-co-vat-1:ai',CLAIM='hon-co-vat-1:nhan',TIN='hon-co-vat-1:tin';
+const LIB=typeof KHO!=='undefined'&&KHO.sb||'vendor/supabase-2.121.0.js',SES='hon-co-vat-1:phien',WHO='hon-co-vat-1:ai',CLAIM='hon-co-vat-1:nhan',TIN='hon-co-vat-1:tin';
 const enabled=()=>!!(CONFIG.supabaseUrl&&CONFIG.supabaseKey);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),$=q=>document.querySelector(q);
 let app,sb=null,libP=null,user=null,sync=null,st='',pick=null,gone=false,vao=null,rec=false,chain=Promise.resolve();
@@ -73,7 +73,7 @@ function enter(run){if(!enabled())return run();vao=run;const g=$('#gate');g.inne
  addEventListener('online',wake);document.addEventListener('visibilitychange',()=>document.hidden?sync&&!sync.synced()&&sync.go():wake())}
 function panel(){const h=!enabled()?'<p>Bản này chưa nối máy chủ tài khoản. Tiến trình chỉ nằm trong trình duyệt này.</p>'
  :`<p>${user?`<b>${esc(user.user_metadata?.name||'Thủ từ')}</b>, ${esc(user.email)}`:'Đang nối lại tài khoản…'}</p><p id="tkst" role="status">${ST[st]||''}</p><div class="row">${user?app.btn('tkdb','Đồng bộ ngay')+app.btn('tkmk','Đổi mật khẩu'):''}${app.btn('tkra','Đăng xuất')}${user?app.btn('tkxoa','Xóa tài khoản'):''}</div>`;
- return `<div class="band" id="tk"><h3>Tài khoản</h3>${h}</div>`}
+ return `<div class="band" id="tk"><h3>Tài khoản</h3>${h}<p class="nho">${PhienBan.ten()}</p></div>`}
 const mail=`<label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>`;
 const pass=(n,t,ac)=>`<label>${t}<input name="${n}" type="password" autocomplete="${ac}" required maxlength="72" ${ac==='new-password'?'minlength="8"':''}>${ac==='new-password'?'<small>Ít nhất 8 ký tự</small>':''}</label>`;
 const form=(id,title,body,ok,extra='',tin='')=>{const h=`<form class="frm" data-form="${id}"><h2>${title}</h2>${body}<p class="err" role="alert">${esc(tin)}</p><div class="row"><button class="pri">${ok}</button>${vao?'':app.btn('x',id==='xoa'?'Giữ lại':'Đóng','','','type="button"')}</div>${extra}</form>`;

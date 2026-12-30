@@ -5,10 +5,17 @@
   "scripts": {
     "thu": "node test/fake-supabase.mjs",
     "test": "node --test \"test/*.test.*js\" test/bansac.js test/xuong.js test/dohiem.js test/tranh.js",
-    "test:e2e": "node test/e2e.mjs"
+    "test:e2e": "node test/e2e.mjs",
+    "build": "node tools/build.mjs",
+    "xem": "npm run build && node test/fake-supabase.mjs --dist",
+    "test:e2e:dist": "npm run build && GOC=dist node test/e2e.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
-    "playwright": "1.63.0"
-  }
+    "esbuild": "^0.28.2",
+    "playwright": "1.63.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  },
+  "version": "0.1.0"
 }

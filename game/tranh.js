@@ -3,7 +3,10 @@
 const CO=new Set(['tamkhi-thuong','tamkhi-chien','tamkhi-hien-linh','tamkhi-noi-vu']);
 // Khung mặt trong hệ 300x420: x, y, cạnh. Tranh nhân vật nào cũng phải có ít nhất dáng thuong.
 const MAT={'tamkhi-thuong':[105,9,72],'tamkhi-chien':null,'tamkhi-hien-linh':null};
-const tranh=k=>CO.has(k)?`tranh/${k}.webp`:'';
+// Bước build đặt KHO: tên file đã băm, và các bản thu nhỏ (k@nho để xem nhỏ, k@mat là khung mặt đã cắt sẵn). Chạy từ mã nguồn thì dùng ảnh gốc.
+const khoAnh=typeof KHO==='undefined'?{}:KHO.anh;
+const manNho=typeof innerWidth==='number'&&Math.max(innerWidth,innerHeight)*Math.min(devicePixelRatio||1,2)<=1500;
+const tranh=(k,ban)=>!CO.has(k)?'':khoAnh[k+'@'+(ban||(manNho&&k.startsWith('bg-')?'nho':''))]||khoAnh[k]||`tranh/${k}.webp`;
 const coTranh=id=>CO.has(id+'-thuong');
 const anh=(k,c='')=>CO.has(k)?`<img class="${c}" src="${tranh(k)}" alt="">`:'';
 if(typeof module!=='undefined')module.exports={CO,MAT,tranh,coTranh,anh};

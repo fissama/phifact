@@ -1,15 +1,21 @@
 // Máy chủ thử trên máy mình: phục vụ game và giả lập phần Supabase mà game dùng.
 // Chạy: npm install && npm run thu, rồi mở http://localhost:8787. Dữ liệu mất khi tắt. Không dùng để phát hành.
 import http from'node:http';import{readFile}from'node:fs/promises';import{randomUUID}from'node:crypto';import{pathToFileURL}from'node:url';import path from'node:path';import{openDb}from'./db.mjs';
-const GAME=new URL('../game/',import.meta.url),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp'};
-export async function serve({port=8787,confirm=false,log=()=>{}}={}){
- const db=await openDb(),users=new Map(),tok=new Map(),S={down:false,mail:[]},b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+// Thêm --dist (hoặc biến GOC=dist) để chạy bản đã đóng gói thay vì mã nguồn.
+const MIME={'.woff2':'font/woff2','.json':'application/json','.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp'};
+export async function serve({port=8787,confirm=false,log=()=>{},goc=process.env.GOC||'game'}={}){
+ const GAME=new URL(`../${goc}/`,import.meta.url);let san=null;
+ // Mã nguồn dùng 'three' từ node_modules nên phải đóng gói ngay lúc gọi; bản dist đã có sẵn.
+ const goiSan=()=>san=san||import('esbuild').then(e=>e.build({entryPoints:[new URL('san-khau.js',GAME).pathname],bundle:true,format:'esm',write:false})).then(r=>r.outputFiles[0].contents);
+ const db=await openDb(),users=new Map(),tok=new Map(),S={down:false,mail:[],status:{state:'open'},ban:null},b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
  const pub=u=>({id:u.id,aud:'authenticated',role:'authenticated',email:u.email,user_metadata:u.meta,app_metadata:{},identities:[{}],created_at:u.at});
  const ses=u=>{const exp=Math.floor(Date.now()/1000)+3600,a=`${b64({alg:'none'})}.${b64({sub:u.id,exp,n:randomUUID()})}.eA`,r=randomUUID();tok.set(a,u);tok.set(r,u);return{access_token:a,refresh_token:r,token_type:'bearer',expires_in:3600,expires_at:exp,user:pub(u)}};
  const link=(u,type,to)=>{const s=ses(u),l=`${to}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=${type}`;S.mail.push({to:u.email,type,link:l});log(`Thư giả gửi ${u.email} (${type}):\n${l}`)};
  const srv=http.createServer(async(q,res)=>{const url=new URL(q.url,'http://x'),p=url.pathname,out=(c,o)=>{res.writeHead(c,{'content-type':'application/json'});res.end(o===undefined?'':JSON.stringify(o))},err=(c,code)=>out(c,{code:c,error_code:code,msg:code});
   try{
    if(!/^\/(auth|rest)\//.test(p)){if(p==='/config.js'){res.writeHead(200,{'content-type':'text/javascript'});return res.end(`const CONFIG={supabaseUrl:location.origin,supabaseKey:'gia-lap'};`)}
+    if(p==='/status.json')return out(200,S.status);if(p==='/version.json'&&S.ban)return out(200,{build:S.ban});
+    if(p==='/san-khau.js'&&goc==='game'){const b=await goiSan();res.writeHead(200,{'content-type':'text/javascript'});return res.end(b)}
     const f=new URL('.'+(p==='/'?'/index.html':p),GAME);if(!f.href.startsWith(GAME.href))return out(404,{});const d=await readFile(f).catch(()=>null);if(!d)return out(404,{});res.writeHead(200,{'content-type':MIME[path.extname(f.pathname)]||'application/octet-stream'});return res.end(d)}
    if(S.down)return q.socket.destroy();
    let raw='';for await(const c of q)raw+=c;const b=raw?JSON.parse(raw):{},a=(q.headers.authorization||'').replace('Bearer ',''),me=tok.get(a),to=url.searchParams.get('redirect_to');
@@ -27,4 +33,4 @@ export async function serve({port=8787,confirm=false,log=()=>{}}={}){
    out(404,{message:'không có'})}
   catch(e){if(!res.headersSent)out(400,{message:e.message,code:e.code})}});
  await new Promise(r=>srv.listen(port,'127.0.0.1',r));return Object.assign(S,{db,url:`http://localhost:${srv.address().port}/`,close:()=>{srv.closeAllConnections();srv.close();return db.close()}})}
-if(import.meta.url===pathToFileURL(process.argv[1]).href){const s=await serve({confirm:process.argv.includes('--xac-nhan'),log:console.log});console.log('Mở '+s.url)}
+if(import.meta.url===pathToFileURL(process.argv[1]).href){const s=await serve({confirm:process.argv.includes('--xac-nhan'),...(process.argv.includes('--dist')?{goc:'dist'}:{}),log:console.log});console.log('Mở '+s.url)}
