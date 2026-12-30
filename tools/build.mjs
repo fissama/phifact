@@ -9,6 +9,7 @@ import{mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync}from'node:fs';imp
 const ROOT=fileURLToPath(new URL('..',import.meta.url)),G=path.join(ROOT,'game'),D=path.join(ROOT,'dist'),doc=f=>readFileSync(path.join(G,f),'utf8');
 const git=()=>{try{return execSync('git rev-parse --short=12 HEAD',{cwd:ROOT,stdio:['ignore','pipe','ignore']}).toString().trim()}catch{return'cuc-bo'}};
 const BAN=process.env.BUILD_ID||git(),SO=JSON.parse(readFileSync(path.join(ROOT,'package.json'))).version,DICH=['es2020','safari14.1'];
+const HM=JSON.parse(readFileSync(path.join(ROOT,'tools/han-muc.json')));
 rmSync(D,{recursive:true,force:true});
 const ds=[];
 /** Ghi file có mã băm trong tên, trả về đường dẫn tương đối. */
@@ -46,11 +47,11 @@ const jsF=ghi('a.js',(await transform(js,{minify:true,target:DICH,charset:'utf8'
 
 /* trang: config.js cố ý không băm, máy chủ sinh ra theo môi trường */
 const dau=font.map(f=>`<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('')+`<link rel="stylesheet" href="${cssF}"><link rel="prefetch" href="${sb}" as="script"><script defer src="config.js"></script><script defer src="${jsF}"></script></head>`;
-luu('index.html',Buffer.from(html.replace(/<link rel="stylesheet" href="[^"]+">\n?/g,'').replace(/<script src="[^"]+"><\/script>/g,'').replace('</head>',()=>dau)),'dau');
+luu('index.html',Buffer.from(html.replace(/<link rel="stylesheet" href="[^"]+">\n?/g,'').replace(/<script src="[^"]+"><\/script>/g,'').replace(/(href|src)="tranh\/([^"]+)\.webp"/g,(_,t,k)=>{if(!anh[k])throw new Error('index.html trỏ tới ảnh không có: '+k);return`${t}="${anh[k]}"`}).replace('</head>',()=>dau)),'dau');
 luu('config.js',readFileSync(path.join(G,'config.js')),'dau');luu('version.json',Buffer.from(JSON.stringify({build:BAN,version:SO})),'khac');
 
 /* hạn mức */
-const HM=JSON.parse(readFileSync(path.join(ROOT,'tools/han-muc.json'))),kb=n=>(n/1024).toFixed(1)+' KB',tong=n=>ds.filter(d=>d.nhom===n).reduce((a,d)=>a+d.gz,0);let loi=0;
+const kb=n=>(n/1024).toFixed(1)+' KB',tong=n=>ds.filter(d=>d.nhom===n).reduce((a,d)=>a+d.gz,0);let loi=0;
 const xet=(ten,co,han)=>{const x=co>han*1024;loi+=x;console.log(`${x?'VƯỢT':'  ok'}  ${ten.padEnd(44)}${kb(co).padStart(10)} / ${han} KB`)};
 console.log(`Bản ${SO} (${BAN})`);
 xet('Tải lần đầu: html, css, js (gzip)',tong('dau'),HM.dau);xet('Font',tong('font'),HM.font);xet('Sân khấu three.js (gzip, tải sau)',tong('san'),HM.san);xet('Thư viện tài khoản (gzip, tải sau)',tong('sau'),HM.sau);

@@ -61,7 +61,7 @@ async function xong(){const run=vao;if(!run||xong.dang)return;xong.dang=true;// 
  const cho=[...l.map(src=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=src})),document.fonts?document.fonts.ready:0].map(p=>Promise.resolve(p).then(()=>{n++;buoc()}));
  await Promise.race([Promise.all(cho),new Promise(r=>setTimeout(r,8000))]);
  vao=null;xong.dang=false;$('#gate').hidden=true;$('#gate').innerHTML='';run();if(st&&st!=='xong'&&st!=='dang')app.toast(ST[st])}
-function enter(run){if(!enabled())return run();vao=run;const g=$('#gate');g.innerHTML=`${app.nen()}<div class="gt"><h1>Hồn cổ vật</h1><div class="to"></div></div>`;g.hidden=false;
+function enter(run){if(!enabled())return run();vao=run;const g=$('#gate');g.innerHTML=`${app.nen()}<div class="gt">${app.logo()}<h1>Hồn cổ vật</h1><div class="to"></div></div>`;g.hidden=false;
  const h=new URLSearchParams(location.hash.slice(1)),loi=h.get('error_code')||h.get('error');let tin='';try{tin=sessionStorage.getItem(TIN)||'';sessionStorage.removeItem(TIN)}catch(e){}
  if(loi){history.replaceState(null,'',here());tin=ERR[loi]||'Liên kết không dùng được. Hãy yêu cầu thư mới.'}
  if(h.get('type')==='recovery'&&h.get('access_token')){let ok;rec=new Promise(r=>ok=r);rec.ok=ok}
